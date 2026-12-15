@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nexus OSINT + AI Edge Server</title>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -18,7 +20,7 @@
         }
         .container {
             width: 100%;
-            max-width: 680px;
+            max-width: 720px;
             background: #161b22;
             border: 1px solid #30363d;
             border-radius: 12px;
@@ -27,9 +29,7 @@
         }
         h2 {
             color: #58a6ff;
-            margin-top: 0;
-            border-bottom: 1px solid #30363d;
-            padding-bottom: 10px;
+            margin: 0;
         }
         h3 {
             color: #79c0ff;
@@ -68,6 +68,14 @@
         .btn-recon { background: #8957e5; }
         .btn-export { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; }
         .btn-clear { background: #da3633; }
+        #intel-map {
+            height: 280px;
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            margin-top: 10px;
+            z-index: 1;
+        }
         .ai-box {
             background: #121d2f;
             border: 1px solid #1f6feb;
@@ -122,9 +130,57 @@
 </head>
 <body>
     <div class="container">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:10px; margin-bottom:12px;"><h2 style="border:none; margin:0; padding:0;">Nexus OSINT + AI Edge Server</h2><a href="/logout" class="btn-link btn-clear" style="padding:6px 10px; font-size:0.8em;">Logout</a></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:10px; margin-bottom:12px;">
+            <h2>Nexus OSINT + AI Edge Server</h2>
+            <a href="/logout" class="btn-link btn-clear" style="padding:6px 10px; font-size:0.8em;">Logout</a>
+        </div>
 
-        <h3>1. Target Recon (Nomor HP & Username)</h3>
+        <h3>1. Geo-Intel Map (Visualisasi Lokasi IP)</h3>
+        <div id="intel-map"></div>
+        <script id="logs-data" type="application/json">{{ daftar_logs | tojson | safe }}</script>
+        <script>
+            const map = L.map('intel-map').setView([-2.5489, 118.0149], 4);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO',
+                maxZoom: 18
+            }).addTo(map);
+
+            const logsData = JSON.parse(document.getElementById('logs-data').textContent || '[]');
+            const bounds = [];
+
+            logsData.forEach(item => {
+                const lat = parseFloat(item.lat);
+                const lon = parseFloat(item.lon);
+                if (!isNaN(lat) && !isNaN(lon) && (lat !== 0 || lon !== 0)) {
+                    const marker = L.circleMarker([lat, lon], {
+                        radius: 7,
+                        fillColor: item.status_keamanan.includes('VPN') ? '#da3633' : '#58a6ff',
+                        color: '#ffffff',
+                        weight: 1.5,
+                        opacity: 1,
+                        fillOpacity: 0.85
+                    }).addTo(map);
+
+                    marker.bindPopup(`
+                        <strong>${item.nama}</strong><br>
+                        IP: <code>${item.ip}</code><br>
+                        Lokasi: ${item.lokasi}<br>
+                        ISP: ${item.isp}<br>
+                        Status: ${item.status_keamanan}<br>
+                        Waktu: ${item.waktu}
+                    `);
+                    bounds.push([lat, lon]);
+                }
+            });
+
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+            }
+        </script>
+
+        <hr style="border-color: #30363d; margin: 20px 0;">
+
+        <h3>2. Target Recon (Nomor HP & Username)</h3>
         <form action="/recon" method="POST">
             <select name="jenis_target">
                 <option value="phone">Lacak Nomor HP (Operator & Dork)</option>
@@ -156,7 +212,7 @@
 
         <hr style="border-color: #30363d; margin: 20px 0;">
 
-        <h3>2. IP Tracker & AI Security Audit</h3>
+        <h3>3. IP Tracker & AI Security Audit</h3>
         <form action="/submit" method="POST">
             <input type="text" name="nama" placeholder="Nama / Identitas Pengirim">
             <textarea name="pesan" rows="3" placeholder="Tulis pesan atau payload log..." required></textarea>
