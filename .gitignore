@@ -1,3 +1,6 @@
-flask.log
 *.db
+*.sqlite3
 __pycache__/
+*.pyc
+.env
+ai.py
