@@ -135,7 +135,7 @@
             <a href="/logout" class="btn-link btn-clear" style="padding:6px 10px; font-size:0.8em;">Logout</a>
         </div>
 
-        <h3>1. Geo-Intel Map (Visualisasi Lokasi IP)</h3>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;"><div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:0.75em; color:#8b949e;">Total IP Logs</div><div style="font-size:1.3em; font-weight:bold; color:#58a6ff;">{{ stats["total_logs"] }}</div></div><div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:0.75em; color:#8b949e;">Honeypot Hits</div><div style="font-size:1.3em; font-weight:bold; color:#d2a8ff;">{{ stats["total_honeypot"] }}</div></div><div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:0.75em; color:#8b949e;">VPN / Proxy</div><div style="font-size:1.3em; font-weight:bold; color:#ff7b72;">{{ stats["total_vpn"] }}</div></div></div><h3>1. Geo-Intel Map (Visualisasi Lokasi IP)</h3>
         <div id="intel-map"></div>
         <script id="logs-data" type="application/json">{{ daftar_logs | tojson | safe }}</script>
         <script>

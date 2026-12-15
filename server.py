@@ -9,6 +9,7 @@ from datetime import datetime
 from osint_ip import lacak_ip
 from ai_auditor import audit_log_keamanan
 from osint_recon import analisis_nomor_hp, analisis_username
+from telegram_alert import kirim_alert_telegram
 
 try:
     from config import ADMIN_PASSWORD, SECRET_KEY
@@ -52,7 +53,6 @@ def init_db():
             lon REAL DEFAULT 0.0
         )
     ''')
-    # Pastikan kolom lat & lon ada jika memakai database lama
     try:
         cursor.execute("ALTER TABLE osint_logs ADD COLUMN lat REAL DEFAULT 0.0")
         cursor.execute("ALTER TABLE osint_logs ADD COLUMN lon REAL DEFAULT 0.0")
@@ -78,9 +78,18 @@ def ambil_semua_data():
     cursor.execute("SELECT * FROM osint_logs ORDER BY id DESC LIMIT 50")
     logs = cursor.fetchall()
     conn.close()
-    return rows, logs
 
-def rekam_aktivitas(nama_user, teks_pesan):
+    total_logs = len(logs)
+    total_vpn = sum(1 for l in logs if "VPN" in l["status_keamanan"] or "Proxy" in l["status_keamanan"])
+    total_honeypot = sum(1 for l in logs if l["nama"] == "Honeypot-Visitor")
+    stats = {
+        "total_logs": total_logs,
+        "total_vpn": total_vpn,
+        "total_honeypot": total_honeypot
+    }
+    return rows, logs, stats
+
+def rekam_aktivitas(nama_user, teks_pesan, kategori_alert="Manual Log"):
     waktu_sekarang = datetime.now().strftime("%d %b | %H:%M")
     ip_pengirim = get_client_ip()
     intel = lacak_ip(ip_pengirim)
@@ -99,6 +108,8 @@ def rekam_aktivitas(nama_user, teks_pesan):
     )
     conn.commit()
     conn.close()
+
+    kirim_alert_telegram(kategori_alert, nama_user, intel, teks_pesan)
     return intel
 
 @app.route('/', methods=['GET'])
@@ -106,9 +117,8 @@ def index():
     if session.get("logged_in"):
         return redirect(url_for("dashboard"))
 
-    # Honeypot capture untuk pengunjung publik tanpa sesi admin
     ua = request.headers.get('User-Agent', 'Unknown Device')[:120]
-    rekam_aktivitas("Honeypot-Visitor", f"[AUTO-CAPTURE] Device: {ua}")
+    rekam_aktivitas("Honeypot-Visitor", f"[AUTO-CAPTURE] Device: {ua}", kategori_alert="Honeypot Triggered")
     session_id = random.randint(100000, 999999)
     return render_template('decoy.html', session_id=session_id)
 
@@ -133,25 +143,25 @@ def logout():
 @app.route('/dashboard', methods=['GET'])
 @login_required
 def dashboard():
-    rows, logs = ambil_semua_data()
-    return render_template('index.html', daftar_pesan=rows, daftar_logs=[dict(l) for l in logs], hasil_audit=None, hasil_recon=None)
+    rows, logs, stats = ambil_semua_data()
+    return render_template('index.html', daftar_pesan=rows, daftar_logs=[dict(l) for l in logs], stats=stats, hasil_audit=None, hasil_recon=None)
 
 @app.route('/audit', methods=['POST'])
 @login_required
 def audit():
-    rows, logs = ambil_semua_data()
+    rows, logs, stats = ambil_semua_data()
     laporan_ai = audit_log_keamanan(logs)
-    return render_template('index.html', daftar_pesan=rows, daftar_logs=[dict(l) for l in logs], hasil_audit=laporan_ai, hasil_recon=None)
+    return render_template('index.html', daftar_pesan=rows, daftar_logs=[dict(l) for l in logs], stats=stats, hasil_audit=laporan_ai, hasil_recon=None)
 
 @app.route('/recon', methods=['POST'])
 @login_required
 def recon():
-    rows, logs = ambil_semua_data()
+    rows, logs, stats = ambil_semua_data()
     jenis = request.form.get('jenis_target', 'phone')
     target_input = request.form.get('target_osint', '').strip()
 
     hasil = analisis_nomor_hp(target_input) if jenis == 'phone' else analisis_username(target_input)
-    return render_template('index.html', daftar_pesan=rows, daftar_logs=[dict(l) for l in logs], hasil_audit=None, hasil_recon=hasil)
+    return render_template('index.html', daftar_pesan=rows, daftar_logs=[dict(l) for l in logs], stats=stats, hasil_audit=None, hasil_recon=hasil)
 
 @app.route('/submit', methods=['POST'])
 @login_required
@@ -159,13 +169,13 @@ def submit():
     nama_user = request.form.get('nama', '').strip() or "Anonim"
     teks_pesan = request.form.get('pesan', '').strip()
     if teks_pesan:
-        rekam_aktivitas(nama_user, teks_pesan)
+        rekam_aktivitas(nama_user, teks_pesan, kategori_alert="Dashboard Payload")
     return redirect(url_for('dashboard'))
 
 @app.route('/export/csv')
 @login_required
 def export_csv():
-    _, logs = ambil_semua_data()
+    _, logs, _ = ambil_semua_data()
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(['ID', 'Nama', 'IP_Publik', 'Lokasi', 'ISP', 'Status_Keamanan', 'Lat', 'Lon', 'Waktu'])
@@ -182,7 +192,7 @@ def export_csv():
 @app.route('/export/json')
 @login_required
 def export_json():
-    _, logs = ambil_semua_data()
+    _, logs, _ = ambil_semua_data()
     data = [dict(row) for row in logs]
     filename = f"nexus_intel_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
     response = jsonify({
@@ -207,10 +217,11 @@ def clear():
 @app.route('/api/status')
 @login_required
 def api_status():
-    _, logs = ambil_semua_data()
+    _, logs, stats = ambil_semua_data()
     return jsonify({
         "status": "online",
         "module": "Nexus OSINT + AI Security Edge Server",
+        "metrics": stats,
         "recent_intel": [dict(row) for row in logs]
     })
 

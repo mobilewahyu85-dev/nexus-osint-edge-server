@@ -1,14 +1,16 @@
-# Nexus OSINT + AI Edge Server
+# Nexus OSINT + AI Edge Server (v2.0 Final)
 
-Modular OSINT & AI-powered Cybersecurity Edge Server built with Python, Flask, SQLite, and Gemini API — designed to run lightweight on Android (Termux).
+Production-ready portable OSINT, Honeypot & AI-powered Cybersecurity Edge Server built with Python, Flask, SQLite, Leaflet.js, Telegram Bot API, and Gemini API — optimized for Android (Termux).
 
-## Features
-- Target Recon (osint_recon.py): Indonesian HLR mobile operator identification, digit validation, and automated Google Dorking / cross-platform username reconnaissance.
-- IP & Network Intelligence (osint_ip.py): Real-time visitor IP, geolocation, ISP, and VPN/Proxy/Hosting detection logged into SQLite.
-- AI Security Analyst (ai_auditor.py): Automated threat intelligence and anomaly auditing powered by Gemini API with Markdown rendering.
-- Admin Session Protection: Password-protected dashboard (/login, /logout) with isolated local config.py.
-- Intelligence Export: One-click export of tracked logs to .csv and .json.
-- 1-Click Launcher (start.sh): Automated background Flask startup, wake-lock management, and auto-reconnecting Pinggy SSH tunnel.
+## Architecture & Modules
+- Honeypot & Silent Profiler (server.py, templates/decoy.html): Captures public visitors IP, geolocation, ISP, VPN/Proxy status, coordinates, and User-Agent silently while isolating the SOC dashboard behind /admin.
+- Geo-IP Intelligence & Dark Map (osint_ip.py, Leaflet.js): Plots tracked visitor coordinates on an interactive CartoDB Dark Matter map with risk-coded markers.
+- Target Recon (osint_recon.py): Indonesian HLR mobile operator lookup, digit validation, and automated Google Dorking / cross-platform username reconnaissance.
+- AI Security Analyst (ai_auditor.py): Automated threat intelligence and behavioral anomaly auditing powered by Gemini API.
+- Real-Time Telegram Alerts (telegram_alert.py): Asynchronous background notifications pushed directly to Telegram on every capture event.
+- Intelligence Export: One-click .csv and .json log downloads.
+- 1-Click Edge Launcher (start.sh): Automated Flask background daemon, wake-lock management, and auto-reconnecting Pinggy SSH tunnel.
 
 ## Quick Start
-Jalankan: ./start.sh
+Jalankan: bash start.sh
+Akses halaman umpan di / dan login ke dashboard SOC di /admin.
