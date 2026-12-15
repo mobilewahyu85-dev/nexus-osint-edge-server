@@ -50,8 +50,9 @@
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
+            align-items: center;
         }
-        button {
+        button, .btn-link {
             background: #238636;
             color: white;
             border: none;
@@ -59,9 +60,13 @@
             border-radius: 6px;
             cursor: pointer;
             font-weight: bold;
+            text-decoration: none;
+            font-size: 0.9em;
+            display: inline-block;
         }
         .btn-ai { background: #1f6feb; }
         .btn-recon { background: #8957e5; }
+        .btn-export { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; }
         .btn-clear { background: #da3633; }
         .ai-box {
             background: #121d2f;
@@ -159,10 +164,12 @@
         </form>
 
         <div class="btn-group" style="margin-top: 10px;">
-            <form action="/audit" method="POST">
+            <form action="/audit" method="POST" style="margin:0;">
                 <button type="submit" class="btn-ai">Audit Log dengan AI</button>
             </form>
-            <form action="/clear" method="POST">
+            <a href="/export/csv" class="btn-link btn-export">Unduh CSV</a>
+            <a href="/export/json" class="btn-link btn-export">Unduh JSON</a>
+            <form action="/clear" method="POST" style="margin:0;">
                 <button type="submit" class="btn-clear">Bersihkan Log</button>
             </form>
         </div>

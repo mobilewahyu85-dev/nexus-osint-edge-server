@@ -1,5 +1,7 @@
+import csv
+import io
 import sqlite3
-from flask import Flask, render_template, request, redirect, url_for, jsonify
+from flask import Flask, render_template, request, redirect, url_for, jsonify, Response
 from datetime import datetime
 from osint_ip import lacak_ip
 from ai_auditor import audit_log_keamanan
@@ -47,7 +49,7 @@ def ambil_semua_data():
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM messages ORDER BY id DESC")
     rows = cursor.fetchall()
-    cursor.execute("SELECT * FROM osint_logs ORDER BY id DESC LIMIT 15")
+    cursor.execute("SELECT * FROM osint_logs ORDER BY id DESC LIMIT 50")
     logs = cursor.fetchall()
     conn.close()
     return rows, logs
@@ -98,6 +100,35 @@ def submit():
         conn.close()
 
     return redirect(url_for('home'))
+
+@app.route('/export/csv')
+def export_csv():
+    _, logs = ambil_semua_data()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['ID', 'Nama', 'IP_Publik', 'Lokasi', 'ISP', 'Status_Keamanan', 'Waktu'])
+    for row in logs:
+        writer.writerow([row['id'], row['nama'], row['ip'], row['lokasi'], row['isp'], row['status_keamanan'], row['waktu']])
+
+    filename = f"nexus_intel_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment;filename={filename}"}
+    )
+
+@app.route('/export/json')
+def export_json():
+    _, logs = ambil_semua_data()
+    data = [dict(row) for row in logs]
+    filename = f"nexus_intel_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
+    response = jsonify({
+        "exported_at": datetime.now().isoformat(),
+        "total_records": len(data),
+        "intelligence_logs": data
+    })
+    response.headers["Content-Disposition"] = f"attachment;filename={filename}"
+    return response
 
 @app.route('/clear', methods=['POST'])
 def clear():
