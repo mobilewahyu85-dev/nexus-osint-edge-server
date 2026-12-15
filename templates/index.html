@@ -68,7 +68,7 @@
         .btn-recon { background: #8957e5; }
         .btn-export { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; }
         .btn-clear { background: #da3633; }
-        #intel-map {
+        #intel-map { filter: invert(90%) hue-rotate(180deg) brightness(95%) contrast(90%); 
             height: 280px;
             width: 100%;
             border-radius: 8px;
@@ -140,7 +140,7 @@
         <script id="logs-data" type="application/json">{{ daftar_logs | tojson | safe }}</script>
         <script>
             const map = L.map('intel-map').setView([-2.5489, 118.0149], 4);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap &copy; CARTO',
                 maxZoom: 18
             }).addTo(map);
