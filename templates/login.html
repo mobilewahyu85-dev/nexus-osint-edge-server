@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Edge - Admin Login</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+        h2 { color: #58a6ff; margin-top: 0; }
+        p { color: #8b949e; font-size: 0.9em; margin-bottom: 18px; }
+        input {
+            width: 100%;
+            padding: 11px;
+            margin-bottom: 12px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #e6edf3;
+        }
+        button {
+            width: 100%;
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 11px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .error {
+            background: rgba(218, 54, 51, 0.15);
+            border: 1px solid #da3633;
+            color: #ff7b72;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2>Nexus OSINT Edge</h2>
+        <p>Masukkan kredensial operator untuk mengakses dashboard.</p>
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+        <form action="/login" method="POST">
+            <input type="password" name="password" placeholder="Password Admin..." required autofocus>
+            <button type="submit">Masuk ke Dashboard</button>
+        </form>
+    </div>
+</body>
+</html>

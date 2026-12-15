@@ -1,14 +1,31 @@
 import csv
 import io
+import os
 import sqlite3
-from flask import Flask, render_template, request, redirect, url_for, jsonify, Response
+from functools import wraps
+from flask import Flask, render_template, request, redirect, url_for, jsonify, Response, session
 from datetime import datetime
 from osint_ip import lacak_ip
 from ai_auditor import audit_log_keamanan
 from osint_recon import analisis_nomor_hp, analisis_username
 
+try:
+    from config import ADMIN_PASSWORD, SECRET_KEY
+except ImportError:
+    ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "nexus2026")
+    SECRET_KEY = os.environ.get("SECRET_KEY", "fallback_secret_key")
+
 app = Flask(__name__)
+app.secret_key = SECRET_KEY
 DB_NAME = "nexus_data.db"
+
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get("logged_in"):
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated_function
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
@@ -54,18 +71,36 @@ def ambil_semua_data():
     conn.close()
     return rows, logs
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    error = None
+    if request.method == 'POST':
+        if request.form.get('password') == ADMIN_PASSWORD:
+            session['logged_in'] = True
+            return redirect(url_for('home'))
+        error = "Password salah! Akses ditolak."
+    return render_template('login.html', error=error)
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
 @app.route('/', methods=['GET'])
+@login_required
 def home():
     rows, _ = ambil_semua_data()
     return render_template('index.html', daftar_pesan=rows, hasil_audit=None, hasil_recon=None)
 
 @app.route('/audit', methods=['POST'])
+@login_required
 def audit():
     rows, logs = ambil_semua_data()
     laporan_ai = audit_log_keamanan(logs)
     return render_template('index.html', daftar_pesan=rows, hasil_audit=laporan_ai, hasil_recon=None)
 
 @app.route('/recon', methods=['POST'])
+@login_required
 def recon():
     rows, _ = ambil_semua_data()
     jenis = request.form.get('jenis_target', 'phone')
@@ -75,6 +110,7 @@ def recon():
     return render_template('index.html', daftar_pesan=rows, hasil_audit=None, hasil_recon=hasil)
 
 @app.route('/submit', methods=['POST'])
+@login_required
 def submit():
     nama_user = request.form.get('nama', '').strip() or "Anonim"
     teks_pesan = request.form.get('pesan', '').strip()
@@ -102,6 +138,7 @@ def submit():
     return redirect(url_for('home'))
 
 @app.route('/export/csv')
+@login_required
 def export_csv():
     _, logs = ambil_semua_data()
     output = io.StringIO()
@@ -118,6 +155,7 @@ def export_csv():
     )
 
 @app.route('/export/json')
+@login_required
 def export_json():
     _, logs = ambil_semua_data()
     data = [dict(row) for row in logs]
@@ -131,6 +169,7 @@ def export_json():
     return response
 
 @app.route('/clear', methods=['POST'])
+@login_required
 def clear():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -141,6 +180,7 @@ def clear():
     return redirect(url_for('home'))
 
 @app.route('/api/status')
+@login_required
 def api_status():
     _, logs = ambil_semua_data()
     return jsonify({
