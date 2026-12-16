@@ -1,152 +1,17 @@
-nohup: ignoring input
  * Serving Flask app 'server'
- * Debug mode: off
+ * Debug mode: on
 [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
  * Running on all addresses (0.0.0.0)
  * Running on http://127.0.0.1:5000
- * Running on http://10.150.163.215:5000
+ * Running on http://10.156.243.248:5000
 [33mPress CTRL+C to quit[0m
-[2026-11-14 02:51:44,399] ERROR in app: Exception on / [GET]
-Traceback (most recent call last):
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 1511, in wsgi_app
-    response = self.full_dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 919, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 917, in full_dispatch_request
-    rv = self.dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 902, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
-  File "/storage/emulated/0/proyek-pertama/server.py", line 33, in home
-    return render_template('index.html', daftar_pesan=rows)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/templating.py", line 150, in render_template
-    template = app.jinja_env.get_or_select_template(template_name_or_list)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1087, in get_or_select_template
-    return self.get_template(template_name_or_list, parent, globals)
-           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1016, in get_template
-    return self._load_template(name, globals)
-           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 975, in _load_template
-    template = self.loader.load(self, name, self.make_globals(globals))
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/loaders.py", line 138, in load
-    code = environment.compile(source, name, filename)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 771, in compile
-    self.handle_exception(source=source_hint)
-    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 942, in handle_exception
-    raise rewrite_traceback_stack(source=source)
-  File "/storage/emulated/0/proyek-pertama/templates/index.html", line 165, in template
-    <div class="feed-title" style="margin-bottom: 0;">Log Aktivitas Masuk ({{ daftar_pesan|length }})</div>
-    ^^^^^^^^^
-jinja2.exceptions.TemplateSyntaxError: Unexpected end of template. Jinja was looking for the following tags: 'elif' or 'else' or 'endif'. The innermost block that needs to be closed is 'if'.
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[35m[1mGET / HTTP/1.0[0m" 500 -
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[33mGET /nmaplowercheck1794599504 HTTP/1.1[0m" 404 -
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[33mPOST /sdk HTTP/1.1[0m" 404 -
-[2026-11-14 02:51:44,675] ERROR in app: Exception on / [GET]
-Traceback (most recent call last):
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 1511, in wsgi_app
-    response = self.full_dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 919, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 917, in full_dispatch_request
-    rv = self.dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 902, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
-  File "/storage/emulated/0/proyek-pertama/server.py", line 33, in home
-    return render_template('index.html', daftar_pesan=rows)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/templating.py", line 150, in render_template
-    template = app.jinja_env.get_or_select_template(template_name_or_list)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1087, in get_or_select_template
-    return self.get_template(template_name_or_list, parent, globals)
-           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1016, in get_template
-    return self._load_template(name, globals)
-           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 975, in _load_template
-    template = self.loader.load(self, name, self.make_globals(globals))
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/loaders.py", line 138, in load
-    code = environment.compile(source, name, filename)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 771, in compile
-    self.handle_exception(source=source_hint)
-    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 942, in handle_exception
-    raise rewrite_traceback_stack(source=source)
-  File "/storage/emulated/0/proyek-pertama/templates/index.html", line 165, in template
-    <div class="feed-title" style="margin-bottom: 0;">Log Aktivitas Masuk ({{ daftar_pesan|length }})</div>
-    ^^^^^^^^^
-jinja2.exceptions.TemplateSyntaxError: Unexpected end of template. Jinja was looking for the following tags: 'elif' or 'else' or 'endif'. The innermost block that needs to be closed is 'if'.
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[35m[1mGET / HTTP/1.0[0m" 500 -
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[33mGET /evox/about HTTP/1.1[0m" 404 -
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[33mGET /HNAP1 HTTP/1.1[0m" 404 -
-[2026-11-14 02:51:44,808] ERROR in app: Exception on / [GET]
-Traceback (most recent call last):
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 1511, in wsgi_app
-    response = self.full_dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 919, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 917, in full_dispatch_request
-    rv = self.dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 902, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
-  File "/storage/emulated/0/proyek-pertama/server.py", line 33, in home
-    return render_template('index.html', daftar_pesan=rows)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/templating.py", line 150, in render_template
-    template = app.jinja_env.get_or_select_template(template_name_or_list)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1087, in get_or_select_template
-    return self.get_template(template_name_or_list, parent, globals)
-           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1016, in get_template
-    return self._load_template(name, globals)
-           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 975, in _load_template
-    template = self.loader.load(self, name, self.make_globals(globals))
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/loaders.py", line 138, in load
-    code = environment.compile(source, name, filename)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 771, in compile
-    self.handle_exception(source=source_hint)
-    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 942, in handle_exception
-    raise rewrite_traceback_stack(source=source)
-  File "/storage/emulated/0/proyek-pertama/templates/index.html", line 165, in template
-    <div class="feed-title" style="margin-bottom: 0;">Log Aktivitas Masuk ({{ daftar_pesan|length }})</div>
-    ^^^^^^^^^
-jinja2.exceptions.TemplateSyntaxError: Unexpected end of template. Jinja was looking for the following tags: 'elif' or 'else' or 'endif'. The innermost block that needs to be closed is 'if'.
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[35m[1mGET / HTTP/1.0[0m" 500 -
-[2026-11-14 02:51:44,901] ERROR in app: Exception on / [GET]
-Traceback (most recent call last):
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 1511, in wsgi_app
-    response = self.full_dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 919, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 917, in full_dispatch_request
-    rv = self.dispatch_request()
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/app.py", line 902, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
-  File "/storage/emulated/0/proyek-pertama/server.py", line 33, in home
-    return render_template('index.html', daftar_pesan=rows)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/flask/templating.py", line 150, in render_template
-    template = app.jinja_env.get_or_select_template(template_name_or_list)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1087, in get_or_select_template
-    return self.get_template(template_name_or_list, parent, globals)
-           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 1016, in get_template
-    return self._load_template(name, globals)
-           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 975, in _load_template
-    template = self.loader.load(self, name, self.make_globals(globals))
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/loaders.py", line 138, in load
-    code = environment.compile(source, name, filename)
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 771, in compile
-    self.handle_exception(source=source_hint)
-    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
-  File "/data/data/com.termux/files/usr/lib/python3.14/site-packages/jinja2/environment.py", line 942, in handle_exception
-    raise rewrite_traceback_stack(source=source)
-  File "/storage/emulated/0/proyek-pertama/templates/index.html", line 165, in template
-    <div class="feed-title" style="margin-bottom: 0;">Log Aktivitas Masuk ({{ daftar_pesan|length }})</div>
-    ^^^^^^^^^
-jinja2.exceptions.TemplateSyntaxError: Unexpected end of template. Jinja was looking for the following tags: 'elif' or 'else' or 'endif'. The innermost block that needs to be closed is 'if'.
-127.0.0.1 - - [14/Nov/2026 02:51:44] "[35m[1mGET / HTTP/1.1[0m" 500 -
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 695-907-083
+127.0.0.1 - - [16/Dec/2026 23:59:02] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 23:59:02] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+127.0.0.1 - - [16/Dec/2026 23:59:27] "GET /admin HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 23:59:41] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [16/Dec/2026 23:59:41] "GET /dashboard HTTP/1.1" 200 -
+/data/data/com.termux/files/usr/lib/python3.14/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/mp-fi9wdh3r'}
+  warnings.warn(
