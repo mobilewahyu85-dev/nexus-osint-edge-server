@@ -2,260 +2,961 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nexus OSINT + AI Edge Server</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus OSINT + AI Command Center</title>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
+        :root {
+            --bg: #05080d;
+            --card: rgba(11, 17, 26, 0.84);
+            --card-solid: #0b111a;
+            --line: rgba(56, 189, 248, 0.18);
+            --line-strong: rgba(34, 211, 238, 0.42);
+            --accent: #22d3ee;
+            --accent-dim: rgba(34, 211, 238, 0.12);
+            --purple: #a78bfa;
+            --purple-dim: rgba(167, 139, 250, 0.12);
+            --ok: #34d399;
+            --err: #fb7185;
+            --warn: #fbbf24;
+            --text: #e6edf3;
+            --muted: #7d8da1;
+            --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+        }
+
         * { box-sizing: border-box; }
-        body {
-            background: #0d1117;
-            color: #e6edf3;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+        html, body {
             margin: 0;
-            padding: 20px;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            padding: 16px 14px 48px;
             display: flex;
             justify-content: center;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.08), transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(167, 139, 250, 0.07), transparent 45%);
+            overflow-x: hidden;
         }
-        .container {
+
+        #net-canvas {
+            position: fixed;
+            inset: 0;
             width: 100%;
-            max-width: 720px;
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 12px;
-            padding: 22px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
         }
-        h2 {
-            color: #58a6ff;
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 3px,
+                rgba(255, 255, 255, 0.012) 4px
+            );
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            animation: bootIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes bootIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Kartu HUD Modular */
+        .hud-panel {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 18px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            overflow: hidden;
+            transition: border-color 0.25s ease, transform 0.2s ease;
+        }
+
+        .hud-panel:hover {
+            border-color: var(--line-strong);
+        }
+
+        .hud-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(
+                260px circle at var(--mx, 50%) var(--my, 50%),
+                rgba(34, 211, 238, 0.09),
+                transparent 70%
+            );
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .hud-panel:hover::before { opacity: 1; }
+
+        .corner {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--accent);
+            pointer-events: none;
+            opacity: 0.75;
+        }
+        .c-tl { top: 6px; left: 6px; border-right: none; border-bottom: none; border-radius: 4px 0 0 0; }
+        .c-tr { top: 6px; right: 6px; border-left: none; border-bottom: none; border-radius: 0 4px 0 0; }
+        .c-bl { bottom: 6px; left: 6px; border-right: none; border-top: none; border-radius: 0 0 0 4px; }
+        .c-br { bottom: 6px; right: 6px; border-left: none; border-top: none; border-radius: 0 0 4px 0; }
+
+        /* Top Header */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand-wrap h2 {
+            font-family: var(--mono);
+            font-size: 1.25rem;
+            letter-spacing: 0.06em;
+            color: #f8fafc;
+            margin: 0;
+            cursor: pointer;
+            user-select: none;
+            text-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+        }
+        .brand-wrap h2 span { color: var(--accent); }
+
+        .hud-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            color: var(--muted);
+            letter-spacing: 0.06em;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--ok);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ok);
+            box-shadow: 0 0 8px var(--ok);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.75); }
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 0 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(125, 141, 161, 0.25);
+        }
+
+        .section-head h3 {
+            font-family: var(--mono);
+            font-size: 0.88rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent);
             margin: 0;
         }
-        h3 {
-            color: #79c0ff;
-            font-size: 1.05em;
-            margin-top: 18px;
-            margin-bottom: 10px;
+
+        .section-tag {
+            font-family: var(--mono);
+            font-size: 0.64rem;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(125, 141, 161, 0.22);
+            padding: 2px 7px;
+            border-radius: 4px;
         }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: rgba(5, 8, 13, 0.72);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 12px 10px;
+            text-align: center;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+        }
+
+        .stat-label {
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .stat-val {
+            font-family: var(--mono);
+            font-size: 1.45rem;
+            font-weight: 700;
+        }
+        .sv-blue { color: var(--accent); text-shadow: 0 0 12px rgba(34, 211, 238, 0.35); }
+        .sv-purple { color: var(--purple); text-shadow: 0 0 12px rgba(167, 139, 250, 0.35); }
+        .sv-red { color: var(--err); text-shadow: 0 0 12px rgba(251, 113, 133, 0.35); }
+
+        /* Inputs & Buttons */
         input, textarea, select {
             width: 100%;
-            padding: 10px;
-            margin-bottom: 12px;
-            background: #0d1117;
-            border: 1px solid #30363d;
-            border-radius: 6px;
-            color: #e6edf3;
+            padding: 11px 12px;
+            margin-bottom: 10px;
+            background: rgba(5, 8, 13, 0.88);
+            border: 1px solid rgba(125, 141, 161, 0.28);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 0.86rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+        }
+
         .btn-group {
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
             align-items: center;
         }
+
         button, .btn-link {
-            background: #238636;
-            color: white;
-            border: none;
-            padding: 10px 14px;
-            border-radius: 6px;
+            position: relative;
+            background: linear-gradient(135deg, rgba(52, 211, 153, 0.18), rgba(16, 185, 129, 0.08));
+            border: 1px solid rgba(52, 211, 153, 0.55);
+            color: #ecfdf5;
+            padding: 9px 14px;
+            border-radius: 8px;
             cursor: pointer;
-            font-weight: bold;
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
             text-decoration: none;
-            font-size: 0.9em;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.12s ease, box-shadow 0.25s ease, background 0.25s ease;
         }
-        .btn-ai { background: #1f6feb; }
-        .btn-recon { background: #8957e5; }
-        .btn-export { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; }
-        .btn-clear { background: #da3633; }
-        #intel-map { filter: invert(90%) hue-rotate(180deg) brightness(95%) contrast(90%); 
+
+        button:hover, .btn-link:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 18px rgba(52, 211, 153, 0.22);
+        }
+        button:active, .btn-link:active { transform: scale(0.97); }
+
+        .btn-ai {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(14, 165, 233, 0.08));
+            border-color: var(--accent);
+            color: #ecfeff;
+        }
+        .btn-ai:hover { box-shadow: 0 0 18px rgba(34, 211, 238, 0.28); }
+
+        .btn-recon {
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.22), rgba(139, 92, 246, 0.1));
+            border-color: var(--purple);
+            color: #f5f3ff;
+        }
+        .btn-recon:hover { box-shadow: 0 0 18px rgba(167, 139, 250, 0.3); }
+
+        .btn-export {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(125, 141, 161, 0.35);
+            color: #cbd5e1;
+        }
+        .btn-export:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.15);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, rgba(251, 113, 133, 0.18), rgba(225, 29, 72, 0.08));
+            border-color: rgba(251, 113, 133, 0.55);
+            color: #ffe4e6;
+        }
+        .btn-clear:hover { box-shadow: 0 0 18px rgba(251, 113, 133, 0.28); }
+
+        .btn-mini {
+            padding: 4px 8px;
+            font-size: 0.65rem;
+            border-radius: 5px;
+        }
+
+        /* Geo-Intel Map */
+        #intel-map {
+            filter: invert(90%) hue-rotate(180deg) brightness(92%) contrast(92%);
             height: 280px;
             width: 100%;
             border-radius: 8px;
-            border: 1px solid #30363d;
-            margin-top: 10px;
+            border: 1px solid var(--line);
             z-index: 1;
         }
-        .ai-box {
-            background: #121d2f;
-            border: 1px solid #1f6feb;
-            border-radius: 8px;
-            padding: 16px;
-            margin-top: 16px;
-            line-height: 1.6;
-            font-size: 0.92em;
-        }
+
+        /* Recon & AI Result Boxes */
         .recon-box {
-            background: #1b1629;
-            border: 1px solid #8957e5;
-            border-radius: 8px;
-            padding: 16px;
-            margin-top: 16px;
-            font-size: 0.92em;
+            background: rgba(20, 14, 34, 0.85);
+            border: 1px solid rgba(167, 139, 250, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 14px;
+            font-size: 0.9rem;
+            animation: slideFade 0.4s ease;
         }
+
+        .recon-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            color: var(--purple);
+            font-family: var(--mono);
+            font-weight: 700;
+            font-size: 0.84rem;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.3);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .recon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .recon-item {
+            background: rgba(5, 8, 13, 0.65);
+            border: 1px solid rgba(167, 139, 250, 0.22);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: var(--mono);
+            font-size: 0.78rem;
+        }
+        .recon-item span {
+            display: block;
+            color: var(--muted);
+            font-size: 0.64rem;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+
         .recon-link {
-            display: inline-block;
-            background: #21262d;
-            border: 1px solid #30363d;
-            color: #58a6ff;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(34, 211, 238, 0.08);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            color: var(--accent);
             text-decoration: none;
             padding: 6px 10px;
             border-radius: 6px;
-            margin: 4px 4px 0 0;
-            font-size: 0.85em;
+            margin: 5px 5px 0 0;
+            font-family: var(--mono);
+            font-size: 0.75rem;
+            transition: background 0.2s ease, transform 0.15s ease;
         }
-        .ai-box h1, .ai-box h2, .ai-box h3, .ai-box strong { color: #79c0ff; }
-        .ai-box ul, .ai-box ol { padding-left: 20px; margin: 8px 0; }
+        .recon-link:hover {
+            background: rgba(34, 211, 238, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .ai-box {
+            background: rgba(8, 18, 30, 0.9);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 14px;
+            line-height: 1.62;
+            font-size: 0.88rem;
+            animation: slideFade 0.4s ease;
+        }
+
+        .ai-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-weight: 700;
+            font-size: 0.82rem;
+            border-bottom: 1px solid rgba(34, 211, 238, 0.25);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .ai-box h1, .ai-box h2, .ai-box h3, .ai-box strong { color: #7dd3fc; }
+        .ai-box ul, .ai-box ol { padding-left: 18px; margin: 6px 0; }
         .ai-box code {
-            background: #0d1117;
-            padding: 2px 6px;
+            background: #05080d;
+            border: 1px solid rgba(125, 141, 161, 0.25);
+            padding: 1px 6px;
             border-radius: 4px;
-            color: #ffa657;
-            font-family: monospace;
+            color: var(--warn);
+            font-family: var(--mono);
+            font-size: 0.84em;
         }
+
+        @keyframes slideFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Log Cards */
         .log-card {
-            background: #0d1117;
-            border: 1px solid #30363d;
-            border-left: 4px solid #58a6ff;
-            padding: 12px;
-            margin-top: 12px;
-            border-radius: 6px;
+            background: rgba(5, 8, 13, 0.78);
+            border: 1px solid rgba(125, 141, 161, 0.22);
+            border-left: 3px solid var(--accent);
+            padding: 11px 13px;
+            margin-top: 10px;
+            border-radius: 8px;
+            transition: transform 0.18s ease, border-color 0.2s ease;
+        }
+        .log-card:hover {
+            transform: translateX(3px);
+            border-color: var(--accent);
         }
         .meta {
-            font-size: 0.82em;
-            color: #8b949e;
-            margin-bottom: 6px;
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+        .meta strong { color: #e2e8f0; }
+
+        /* Radar Loading Overlay */
+        #radar-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(5, 8, 13, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+        #radar-overlay.active { display: flex; }
+
+        .radar {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(34, 211, 238, 0.45);
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.08) 0%, transparent 70%);
+            box-shadow: 0 0 28px rgba(34, 211, 238, 0.18);
+            overflow: hidden;
+        }
+        .radar::before {
+            content: "";
+            position: absolute;
+            inset: 22%;
+            border-radius: 50%;
+            border: 1px dashed rgba(34, 211, 238, 0.3);
+        }
+        .radar::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.45) 0deg, rgba(34, 211, 238, 0.0) 65deg, transparent 360deg);
+            animation: spin 1.6s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .radar-title {
+            font-family: var(--mono);
+            color: var(--accent);
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        .radar-log {
+            font-family: var(--mono);
+            color: var(--muted);
+            font-size: 0.76rem;
+            min-height: 1.2em;
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid { gap: 7px; }
+            .stat-val { font-size: 1.2rem; }
+            .hud-panel { padding: 14px; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:10px; margin-bottom:12px;">
-            <h2>Nexus OSINT + AI Edge Server</h2>
-            <a href="/logout" class="btn-link btn-clear" style="padding:6px 10px; font-size:0.8em;">Logout</a>
-        </div>
+    <canvas id="net-canvas"></canvas>
+    <div class="scanlines"></div>
 
-        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;"><div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:0.75em; color:#8b949e;">Total IP Logs</div><div style="font-size:1.3em; font-weight:bold; color:#58a6ff;">{{ stats["total_logs"] }}</div></div><div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:0.75em; color:#8b949e;">Honeypot Hits</div><div style="font-size:1.3em; font-weight:bold; color:#d2a8ff;">{{ stats["total_honeypot"] }}</div></div><div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:0.75em; color:#8b949e;">VPN / Proxy</div><div style="font-size:1.3em; font-weight:bold; color:#ff7b72;">{{ stats["total_vpn"] }}</div></div></div><h3>1. Geo-Intel Map (Visualisasi Lokasi IP)</h3>
-        <div id="intel-map"></div>
-        <script id="logs-data" type="application/json">{{ daftar_logs | tojson | safe }}</script>
-        <script>
-            const map = L.map('intel-map').setView([-2.5489, 118.0149], 4);
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap &copy; CARTO',
-                maxZoom: 18
-            }).addTo(map);
-
-            const logsData = JSON.parse(document.getElementById('logs-data').textContent || '[]');
-            const bounds = [];
-
-            logsData.forEach(item => {
-                const lat = parseFloat(item.lat);
-                const lon = parseFloat(item.lon);
-                if (!isNaN(lat) && !isNaN(lon) && (lat !== 0 || lon !== 0)) {
-                    const marker = L.circleMarker([lat, lon], {
-                        radius: 7,
-                        fillColor: item.status_keamanan.includes('VPN') ? '#da3633' : '#58a6ff',
-                        color: '#ffffff',
-                        weight: 1.5,
-                        opacity: 1,
-                        fillOpacity: 0.85
-                    }).addTo(map);
-
-                    marker.bindPopup(`
-                        <strong>${item.nama}</strong><br>
-                        IP: <code>${item.ip}</code><br>
-                        Lokasi: ${item.lokasi}<br>
-                        ISP: ${item.isp}<br>
-                        Status: ${item.status_keamanan}<br>
-                        Waktu: ${item.waktu}
-                    `);
-                    bounds.push([lat, lon]);
-                }
-            });
-
-            if (bounds.length > 0) {
-                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
-            }
-        </script>
-
-        <hr style="border-color: #30363d; margin: 20px 0;">
-
-        <h3>2. Target Recon (Nomor HP & Username)</h3>
-        <form action="/recon" method="POST">
-            <select name="jenis_target">
-                <option value="phone">Lacak Nomor HP (Operator & Dork)</option>
-                <option value="username">Lacak Username (Lintas Platform)</option>
-            </select>
-            <input type="text" name="target_osint" placeholder="Contoh: 081234567890 atau username_target" required>
-            <button type="submit" class="btn-recon">Jalankan Recon Target</button>
-        </form>
-
-        {% if hasil_recon %}
-            <div class="recon-box">
-                <div style="color: #d2a8ff; font-weight: bold; border-bottom: 1px solid #8957e5; padding-bottom: 6px; margin-bottom: 10px;">
-                    Hasil Intelijen {{ hasil_recon['tipe'] }}: {{ hasil_recon['target'] }}
-                </div>
-                {% if hasil_recon['tipe'] == 'Nomor Telepon' %}
-                    <div><strong>Format Lokal:</strong> {{ hasil_recon['format_lokal'] }}</div>
-                    <div><strong>Negara:</strong> {{ hasil_recon['negara'] }}</div>
-                    <div><strong>Operator Seluler:</strong> {{ hasil_recon['operator'] }}</div>
-                    <div><strong>Validasi Digit:</strong> {{ hasil_recon['status_format'] }}</div>
-                {% endif %}
-                <div style="margin-top: 10px;">
-                    <strong>Tautan Jejak Digital:</strong><br>
-                    {% for link in hasil_recon['links'] %}
-                        <a class="recon-link" href="{{ link['url'] }}" target="_blank">{{ link['label'] }} ↗</a>
-                    {% endfor %}
-                </div>
-            </div>
-        {% endif %}
-
-        <hr style="border-color: #30363d; margin: 20px 0;">
-
-        <h3>3. IP Tracker & AI Security Audit</h3>
-        <form action="/submit" method="POST">
-            <input type="text" name="nama" placeholder="Nama / Identitas Pengirim">
-            <textarea name="pesan" rows="3" placeholder="Tulis pesan atau payload log..." required></textarea>
-            <button type="submit">Kirim & Lacak IP</button>
-        </form>
-
-        <div class="btn-group" style="margin-top: 10px;">
-            <form action="/audit" method="POST" style="margin:0;">
-                <button type="submit" class="btn-ai">Audit Log dengan AI</button>
-            </form>
-            <a href="/export/csv" class="btn-link btn-export">Unduh CSV</a>
-            <a href="/export/json" class="btn-link btn-export">Unduh JSON</a>
-            <form action="/clear" method="POST" style="margin:0;">
-                <button type="submit" class="btn-clear">Bersihkan Log</button>
-            </form>
-        </div>
-
-        {% if hasil_audit %}
-            <div class="ai-box">
-                <div style="color: #58a6ff; font-weight: bold; border-bottom: 1px solid #1f6feb; padding-bottom: 8px; margin-bottom: 10px;">
-                    Laporan AI Security Analyst
-                </div>
-                <div id="ai-content"></div>
-                <textarea id="raw-markdown" style="display:none;">{{ hasil_audit }}</textarea>
-            </div>
-            <script>
-                const rawText = document.getElementById('raw-markdown').value;
-                document.getElementById('ai-content').innerHTML = marked.parse(rawText);
-            </script>
-        {% endif %}
-
-        <hr style="border-color: #30363d; margin: 20px 0;">
-
-        {% if daftar_pesan %}
-            {% for item in daftar_pesan %}
-                <div class="log-card">
-                    <div class="meta"><strong>{{ item['nama'] }}</strong> • {{ item['waktu'] }}</div>
-                    <div>{{ item['pesan'] }}</div>
-                </div>
-            {% endfor %}
-        {% else %}
-            <p style="color: #8b949e; text-align: center;">Belum ada log aktivitas masuk.</p>
-        {% endif %}
+    <!-- Radar Loading Overlay -->
+    <div id="radar-overlay">
+        <div class="radar"></div>
+        <div class="radar-title" id="radarTitle">MEMINDAI TARGET...</div>
+        <div class="radar-log" id="radarLog">Inisialisasi modul OSINT & AI gateway...</div>
     </div>
+
+    <div class="container">
+        <!-- HEADER HUD -->
+        <div class="hud-panel">
+            <span class="corner c-tl"></span>
+            <span class="corner c-tr"></span>
+            <span class="corner c-bl"></span>
+            <span class="corner c-br"></span>
+            <div class="top-bar">
+                <div class="brand-wrap">
+                    <h2 id="titleText" title="Sentuh untuk efek dekripsi">NEXUS <span>//</span> COMMAND</h2>
+                    <div class="hud-meta">
+                        <span class="status-pill"><span class="dot"></span>SYSTEM ONLINE</span>
+                        <span>•</span>
+                        <span id="clock">--:--:--</span>
+                    </div>
+                </div>
+                <a href="/logout" class="btn-link btn-clear">Logout</a>
+            </div>
+        </div>
+
+        <!-- STATISTIK -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total IP Logs</div>
+                <div class="stat-val sv-blue count-up" data-target="{{ stats['total_logs'] }}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Honeypot Hits</div>
+                <div class="stat-val sv-purple count-up" data-target="{{ stats['total_honeypot'] }}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">VPN / Proxy</div>
+                <div class="stat-val sv-red count-up" data-target="{{ stats['total_vpn'] }}">0</div>
+            </div>
+        </div>
+
+        <!-- 1. GEO-INTEL MAP -->
+        <div class="hud-panel">
+            <div class="section-head">
+                <h3>01. Geo-Intel Map</h3>
+                <span class="section-tag">LIVE NODES</span>
+            </div>
+            <div id="intel-map"></div>
+            <script id="logs-data" type="application/json">{{ daftar_logs | tojson | safe }}</script>
+            <script>
+                const map = L.map('intel-map').setView([-2.5489, 118.0149], 4);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                    maxZoom: 18
+                }).addTo(map);
+
+                const logsData = JSON.parse(document.getElementById('logs-data').textContent || '[]');
+                const bounds = [];
+
+                logsData.forEach(item => {
+                    const lat = parseFloat(item.lat);
+                    const lon = parseFloat(item.lon);
+                    if (!isNaN(lat) && !isNaN(lon) && (lat !== 0 || lon !== 0)) {
+                        const marker = L.circleMarker([lat, lon], {
+                            radius: 7,
+                            fillColor: item.status_keamanan.includes('VPN') ? '#fb7185' : '#22d3ee',
+                            color: '#ffffff',
+                            weight: 1.5,
+                            opacity: 1,
+                            fillOpacity: 0.85
+                        }).addTo(map);
+
+                        marker.bindPopup(`
+                            <strong>${item.nama}</strong><br>
+                            IP: <code>${item.ip}</code><br>
+                            Lokasi: ${item.lokasi}<br>
+                            ISP: ${item.isp}<br>
+                            Status: ${item.status_keamanan}<br>
+                            Waktu: ${item.waktu}
+                        `);
+                        bounds.push([lat, lon]);
+                    }
+                });
+
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+                }
+            </script>
+        </div>
+
+        <!-- 2. TARGET RECON -->
+        <div class="hud-panel">
+            <div class="section-head">
+                <h3>02. Target Recon</h3>
+                <span class="section-tag">OSINT + AI</span>
+            </div>
+            <form action="/recon" method="POST" class="radar-form" data-title="RECON TARGET BERJALAN...">
+                <select name="jenis_target">
+                    <option value="phone">Lacak Nomor HP (Operator & Dork)</option>
+                    <option value="username">Lacak Username (Lintas Platform)</option>
+                </select>
+                <input type="text" name="target_osint" placeholder="Contoh: 081234567890 atau username_target" required>
+                <button type="submit" class="btn-recon" style="width:100%;">Jalankan Recon Target</button>
+            </form>
+
+            {% if hasil_recon %}
+                <div class="recon-box">
+                    <div class="recon-head">
+                        <span>INTEL // {{ hasil_recon['tipe'] }}: {{ hasil_recon['target'] }}</span>
+                        <button type="button" class="btn-export btn-mini copy-btn" data-copy="{{ hasil_recon['target'] }}">COPY</button>
+                    </div>
+                    {% if hasil_recon['tipe'] == 'Nomor Telepon' %}
+                        <div class="recon-grid">
+                            <div class="recon-item"><span>Format Lokal</span>{{ hasil_recon['format_lokal'] }}</div>
+                            <div class="recon-item"><span>Negara</span>{{ hasil_recon['negara'] }}</div>
+                            <div class="recon-item"><span>Operator</span>{{ hasil_recon['operator'] }}</div>
+                            <div class="recon-item"><span>Validasi Digit</span>{{ hasil_recon['status_format'] }}</div>
+                        </div>
+                    {% endif %}
+                    <div style="margin-top: 8px;">
+                        <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase;">Tautan Jejak Digital:</div>
+                        {% for link in hasil_recon['links'] %}
+                            <a class="recon-link" href="{{ link['url'] }}" target="_blank">{{ link['label'] }} ↗</a>
+                        {% endfor %}
+                    </div>
+
+                    {% if hasil_recon.get('ai_summary') %}
+                        <div class="ai-box" style="margin-top:12px;">
+                            <div class="ai-head">
+                                <span>AI INTELLIGENCE SUMMARY</span>
+                                <button type="button" class="btn-ai btn-mini copy-btn" data-copy-target="raw-recon-ai">COPY</button>
+                            </div>
+                            <div id="recon-ai-content" class="md-typewriter" data-source="raw-recon-ai"></div>
+                            <textarea id="raw-recon-ai" style="display:none;">{{ hasil_recon['ai_summary'] }}</textarea>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- 3. IP TRACKER & AI SECURITY AUDIT -->
+        <div class="hud-panel">
+            <div class="section-head">
+                <h3>03. IP Tracker & AI Security Audit</h3>
+                <span class="section-tag">ACTIVE MONITOR</span>
+            </div>
+            <form action="/submit" method="POST">
+                <input type="text" name="nama" placeholder="Nama / Identitas Pengirim">
+                <textarea name="pesan" rows="3" placeholder="Tulis pesan atau payload log..." required></textarea>
+                <button type="submit" style="width:100%;">Kirim & Lacak IP</button>
+            </form>
+
+            <div class="btn-group" style="margin-top: 12px;">
+                <form action="/audit" method="POST" style="margin:0;" class="radar-form" data-title="AI SECURITY AUDIT...">
+                    <button type="submit" class="btn-ai">Audit Log dengan AI</button>
+                </form>
+                <a href="/export/csv" class="btn-link btn-export">Unduh CSV</a>
+                <a href="/export/json" class="btn-link btn-export">Unduh JSON</a>
+                <form action="/clear" method="POST" style="margin:0;">
+                    <button type="submit" class="btn-clear">Bersihkan Log</button>
+                </form>
+            </div>
+
+            {% if hasil_audit %}
+                <div class="ai-box">
+                    <div class="ai-head">
+                        <span>LAPORAN AI SECURITY ANALYST</span>
+                        <button type="button" class="btn-ai btn-mini copy-btn" data-copy-target="raw-markdown">COPY</button>
+                    </div>
+                    <div id="ai-content" class="md-typewriter" data-source="raw-markdown"></div>
+                    <textarea id="raw-markdown" style="display:none;">{{ hasil_audit }}</textarea>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- 4. LOG AKTIVITAS -->
+        <div class="hud-panel">
+            <div class="section-head">
+                <h3>04. Activity Logs</h3>
+                <span class="section-tag">{{ daftar_pesan|length if daftar_pesan else 0 }} ENTRIES</span>
+            </div>
+            {% if daftar_pesan %}
+                {% for item in daftar_pesan %}
+                    <div class="log-card">
+                        <div class="meta"><strong>{{ item['nama'] }}</strong> • {{ item['waktu'] }}</div>
+                        <div>{{ item['pesan'] }}</div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--muted); text-align: center; font-family: var(--mono); font-size: 0.8rem;">[Belum ada log aktivitas masuk]</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // 1. Jam HUD
+        const clockEl = document.getElementById("clock");
+        function tick() {
+            clockEl.textContent = new Date().toTimeString().slice(0, 8);
+        }
+        tick();
+        setInterval(tick, 1000);
+
+        // 2. Efek dekripsi judul
+        const titleEl = document.getElementById("titleText");
+        const baseText = "NEXUS // COMMAND";
+        const glyphs = "01X#/_*+=<>";
+        let scrambling = false;
+        function scrambleTitle() {
+            if (scrambling) return;
+            scrambling = true;
+            let iter = 0;
+            const t = setInterval(() => {
+                const out = baseText.split("").map((ch, idx) => {
+                    if (ch === " ") return " ";
+                    if (idx < iter) return baseText[idx];
+                    return glyphs[Math.floor(Math.random() * glyphs.length)];
+                }).join("");
+                titleEl.innerHTML = out.replace("//", "<span>//</span>");
+                iter += 0.65;
+                if (iter >= baseText.length) {
+                    clearInterval(t);
+                    titleEl.innerHTML = 'NEXUS <span>//</span> COMMAND';
+                    scrambling = false;
+                }
+            }, 30);
+        }
+        titleEl.addEventListener("mouseenter", scrambleTitle);
+        titleEl.addEventListener("click", scrambleTitle);
+
+        // 3. Animasi count-up angka statistik
+        document.querySelectorAll(".count-up").forEach(el => {
+            const target = parseInt(el.dataset.target || "0", 10);
+            if (isNaN(target) || target === 0) {
+                el.textContent = "0";
+                return;
+            }
+            const dur = 750;
+            const start = performance.now();
+            function step(now) {
+                const p = Math.min(1, (now - start) / dur);
+                const eased = 1 - Math.pow(1 - p, 3);
+                el.textContent = Math.floor(eased * target);
+                if (p < 1) requestAnimationFrame(step);
+                else el.textContent = target;
+            }
+            requestAnimationFrame(step);
+        });
+
+        // 4. Spotlight hover pada tiap panel HUD
+        document.querySelectorAll(".hud-panel").forEach(panel => {
+            panel.addEventListener("mousemove", e => {
+                const r = panel.getBoundingClientRect();
+                panel.style.setProperty("--mx", `${e.clientX - r.left}px`);
+                panel.style.setProperty("--my", `${e.clientY - r.top}px`);
+            });
+        });
+
+        // 5. Copy button feedback
+        document.querySelectorAll(".copy-btn").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                let text = btn.dataset.copy || "";
+                if (btn.dataset.copyTarget) {
+                    const src = document.getElementById(btn.dataset.copyTarget);
+                    text = src ? src.value : "";
+                }
+                if (!text) return;
+                try {
+                    await navigator.clipboard.writeText(text);
+                } catch {
+                    const ta = document.createElement("textarea");
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand("copy");
+                    ta.remove();
+                }
+                const old = btn.textContent;
+                btn.textContent = "COPIED ✓";
+                setTimeout(() => btn.textContent = old, 1400);
+            });
+        });
+
+        // 6. Render Markdown + Efek Typewriter halus
+        document.querySelectorAll(".md-typewriter").forEach(target => {
+            const src = document.getElementById(target.dataset.source);
+            if (!src) return;
+            const fullText = src.value || "";
+            if (!fullText.trim()) return;
+
+            if (fullText.length > 900) {
+                target.innerHTML = marked.parse(fullText);
+                return;
+            }
+            let idx = 0;
+            const chunk = Math.max(4, Math.ceil(fullText.length / 55));
+            const timer = setInterval(() => {
+                idx += chunk;
+                if (idx >= fullText.length) {
+                    target.innerHTML = marked.parse(fullText);
+                    clearInterval(timer);
+                } else {
+                    target.innerHTML = marked.parse(fullText.slice(0, idx) + "▍");
+                }
+            }, 28);
+        });
+
+        // 7. Radar loading saat submit /recon atau /audit
+        const overlay = document.getElementById("radar-overlay");
+        const radarTitle = document.getElementById("radarTitle");
+        const radarLog = document.getElementById("radarLog");
+        const statusLines = [
+            "Menghubungkan ke modul intelijen...",
+            "Mengumpulkan jejak digital & metadata...",
+            "Mengirim data ke FreeLLMAPI untuk analisis...",
+            "Menyusun ringkasan intelijen..."
+        ];
+        document.querySelectorAll(".radar-form").forEach(form => {
+            form.addEventListener("submit", () => {
+                radarTitle.textContent = form.dataset.title || "MEMPROSES...";
+                overlay.classList.add("active");
+                let i = 0;
+                radarLog.textContent = statusLines[0];
+                setInterval(() => {
+                    i = (i + 1) % statusLines.length;
+                    radarLog.textContent = statusLines[i];
+                }, 2200);
+            });
+        });
+
+        // 8. Kanvas node jaringan interaktif
+        const canvas = document.getElementById("net-canvas");
+        const ctx = canvas.getContext("2d");
+        let w, h, nodes = [], pulses = [];
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            const count = Math.min(40, Math.max(18, Math.floor((w * h) / 26000)));
+            nodes = Array.from({ length: count }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: (Math.random() - 0.5) * 0.35,
+                r: Math.random() * 1.4 + 0.8
+            }));
+        }
+        resize();
+        window.addEventListener("resize", resize);
+
+        window.addEventListener("pointerdown", e => {
+            pulses.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.45 });
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, w, h);
+
+            for (let i = pulses.length - 1; i >= 0; i--) {
+                const p = pulses[i];
+                p.r += 3.5;
+                p.alpha -= 0.015;
+                if (p.alpha <= 0) { pulses.splice(i, 1); continue; }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(34, 211, 238, ${p.alpha})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            for (let i = 0; i < nodes.length; i++) {
+                const a = nodes[i];
+                a.x += a.vx;
+                a.y += a.vy;
+                if (a.x < 0 || a.x > w) a.vx *= -1;
+                if (a.y < 0 || a.y > h) a.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(34, 211, 238, 0.5)";
+                ctx.fill();
+
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const b = nodes[j];
+                    const d = Math.hypot(a.x - b.x, a.y - b.y);
+                    if (d < 110) {
+                        ctx.beginPath();
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - d / 110) * 0.14})`;
+                        ctx.lineWidth = 0.7;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
 </body>
 </html>
