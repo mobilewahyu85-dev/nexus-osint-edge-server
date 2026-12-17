@@ -1,5 +1,6 @@
 import re
 from urllib.parse import quote_plus
+from llm_client import tanya_ai
 
 PREFIX_OPERATOR = {
     "0811": "Telkomsel (Kartu Halo)",
@@ -44,7 +45,22 @@ PREFIX_OPERATOR = {
     "0889": "Smartfren",
 }
 
-def analisis_nomor_hp(nomor_raw):
+def _ringkas_recon_ai(hasil: dict) -> str:
+    """Buat ringkasan intelijen OSINT singkat via FreeLLMAPI (aman dari error/timeout)."""
+    system_prompt = (
+        "Kamu adalah analis OSINT dan cybersecurity. "
+        "Berikan ringkasan intelijen singkat, padat (2-3 kalimat), dan saran langkah verifikasi selanjutnya dalam bahasa Indonesia."
+    )
+    prompt = f"Analisis singkat hasil recon berikut:\n{hasil}"
+    try:
+        jawaban = tanya_ai(prompt, system_prompt=system_prompt)
+        if jawaban.startswith("[Error LLM]:"):
+            return "Ringkasan AI sedang tidak tersedia."
+        return jawaban
+    except Exception:
+        return "Ringkasan AI gagal dimuat (timeout/offline)."
+
+def analisis_nomor_hp(nomor_raw, gunakan_ai=True):
     bersih = re.sub(r"[^\d+]", "", nomor_raw)
     if not bersih:
         return None
@@ -68,7 +84,7 @@ def analisis_nomor_hp(nomor_raw):
     valid_panjang = "Valid (10-13 digit)" if 10 <= len(lokal) <= 13 else f"Tidak standar ({len(lokal)} digit)"
 
     dork_query = quote_plus(f'"{lokal}" OR "{internasional}"')
-    return {
+    hasil = {
         "tipe": "Nomor Telepon",
         "target": internasional,
         "format_lokal": lokal,
@@ -80,15 +96,18 @@ def analisis_nomor_hp(nomor_raw):
             {"label": "Cek WhatsApp Direct (wa.me)", "url": f"https://wa.me/{internasional.replace('+', '')}"},
         ]
     }
+    if gunakan_ai:
+        hasil["ai_summary"] = _ringkas_recon_ai(hasil)
+    return hasil
 
-def analisis_username(username_raw):
+def analisis_username(username_raw, gunakan_ai=True):
     user = username_raw.strip().lstrip("@")
     if not user:
         return None
 
     encoded = quote_plus(user)
     dork_exact = quote_plus(f'"{user}"')
-    return {
+    hasil = {
         "tipe": "Username / Alias",
         "target": f"@{user}",
         "links": [
@@ -101,3 +120,6 @@ def analisis_username(username_raw):
             {"label": "Google Dork (Paste / Breach Mentions)", "url": f"https://www.google.com/search?q={encoded}+site:pastebin.com+OR+site:github.com"},
         ]
     }
+    if gunakan_ai:
+        hasil["ai_summary"] = _ringkas_recon_ai(hasil)
+    return hasil
